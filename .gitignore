@@ -1,0 +1,10 @@
+.env
+*.sh
+.idx
+.idx/
+dis/
+bin/
+postgres_data/
+redis_data/
+*.log
+.DS_Store

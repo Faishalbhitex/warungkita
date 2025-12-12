@@ -1,54 +1,66 @@
-# To learn more about how to use Nix to configure your environment
-# see: https://developers.google.com/idx/guides/customize-idx-env
 { pkgs, ... }: {
-  # Which nixpkgs channel to use.
-  channel = "stable-24.05"; # or "unstable"
-  # Use https://search.nixos.org/packages to find packages
+  channel = "stable-24.05";
+
+  # Environment variables are kept for potential use in the shell,
+  # but the primary source of truth is docker-compose.yml for the running services.
+  env = {
+    DB_HOST     = "localhost"; # Connect to dockerized postgres from host
+    DB_USER     = "sal";
+    DB_PASSWORD = "sal123";
+    DB_NAME     = "warungkita_db";
+    DB_PORT     = "5432";
+
+    REDIS_ADDR = "localhost:6379";
+    REDIS_PASSWORD = "";
+
+    JWT_SECRET = "ganti_dengan_kunci_rahasia_yang_kuat_dan_aman";
+    JWT_EXPIRATION = "72h"; # 72 hours
+  };
+  
   packages = [
-    # pkgs.go
-    # pkgs.python311
-    # pkgs.python311Packages.pip
-    # pkgs.nodejs_20
-    # pkgs.nodePackages.nodemon
+    pkgs.go
+    pkgs.nodejs_20
+    pkgs.postgresql # Keep for psql client
+    pkgs.redis # Keep for redis-cli client
+    pkgs.air
+    pkgs.ripgrep
+    pkgs.fd
+    pkgs.sd
+    pkgs.bat
+    pkgs.tree
+    pkgs.htop
+    pkgs.jq
+    pkgs.curl
+    pkgs.docker
+    pkgs.docker-compose
   ];
-  # Sets environment variables in the workspace
-  env = {};
+  
+  # Disable Nix-managed services since docker-compose handles them.
+  services.postgres.enable = false;
+  services.redis.enable = false;
+
+  # Docker service must be enabled to run docker-compose
+  services.docker.enable = true;
+  
   idx = {
-    # Search for the extensions you want on https://open-vsx.org/ and use "publisher.id"
     extensions = [
-      # "vscodevim.vim"
-      "google.gemini-cli-vscode-ide-companion"
+      "ms-vscode.go"
+      "esbenp.prettier-vscode"
+      "bradlc.vscode-tailwindcss"
     ];
-    # Enable previews
-    previews = {
-      enable = true;
-      previews = {
-        # web = {
-        #   # Example: run "npm run dev" with PORT set to IDX's defined port for previews,
-        #   # and show it in IDX's web preview panel
-        #   command = ["npm" "run" "dev"];
-        #   manager = "web";
-        #   env = {
-        #     # Environment variables to set for your server
-        #     PORT = "$PORT";
-        #   };
-        # };
-      };
-    };
-    # Workspace lifecycle hooks
+    
     workspace = {
-      # Runs when a workspace is first created
-      onCreate = {
-        # Example: install JS dependencies from NPM
-        # npm-install = "npm install";
-        # Open editors for the following files by default, if they exist:
-        default.openFiles = [ ".idx/dev.nix" "README.md" ];
-      };
-      # Runs when the workspace is (re)started
+      # onCreate is removed because docker-compose handles database initialization.
+      
+      # Automatically start all your services with Docker Compose when the workspace starts.
       onStart = {
-        # Example: start a background task to watch and re-build backend code
-        # watch-backend = "npm run watch-backend";
+        #start-services = "docker-compose up -d --build postgres redis backend";
       };
     };
+    
+    # The previews block is disabled.
+    # IDX will automatically detect the ports (5173 for frontend, 8080 for backend)
+    # forwarded by Docker Compose and provide a notification to open them.
+    # previews.enable = false;
   };
 }

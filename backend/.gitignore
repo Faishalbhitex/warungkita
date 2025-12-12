@@ -1,0 +1,8 @@
+*.sh
+*.out
+bin/
+*.logs
+logs/
+
+.vscode
+.idx
